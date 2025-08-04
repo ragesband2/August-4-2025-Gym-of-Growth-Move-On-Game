@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gym of Growth: Move On Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #1a1a2e, #16213e);
+            color: white;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #gameContainer {
+            width: 800px;
+            height: 600px;
+            position: relative;
+            background: linear-gradient(to bottom, #0f3460, #16213e);
+            border-radius: 15px;
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.3);
+            overflow: hidden;
+        }
+        
+        #gameArea {
+            width: 100%;
+            height: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        #player {
+            width: 80px;
+            height: 80px;
+            position: absolute;
+            bottom: 20px;
+            left: 360px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="%2334a8eb" stroke="%23ffffff" stroke-width="2"/><circle cx="35" cy="40" r="5" fill="%23000"/><circle cx="65" cy="40" r="5" fill="%23000"/><path d="M30,65 Q50,80 70,65" stroke="%23000" stroke-width="3" fill="none"/></svg>') no-repeat center;
+            background-size: contain;
+            transition: left 0.1s ease;
+        }
+        
+        .fallingEmoji {
+            position: absolute;
+            font-size: 40px;
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            line-height: 50px;
+            animation: fall linear;
+        }
+        
+        @keyframes fall {
+            from { top: -50px; }
+            to { top: 500px; }
+        }
+        
+        .neon-glow {
+            text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 15px #ff00de, 0 0 20px #ff00de, 0 0 35px #ff00de, 0 0 40px #ff00de;
+            animation: pulse 1.5s infinite alternate;
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+        
+        .bullet {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #ff0000;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff0000;
+            z-index: 10;
+        }
+        
+        #ui {
+            height: 100px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 0 0 15px 15px;
+        }
+        
+        .uiElement {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .uiLabel {
+            font-size: 14px;
+            color: #aaa;
+            margin-bottom: 5px;
+        }
+        
+        .uiValue {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        #gameOver, #levelComplete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .gameMessage {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .gameSubMessage {
+            font-size: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            max-width: 80%;
+        }
+        
+        button {
+            padding: 12px 24px;
+            font-size: 18px;
+            background: #34a8eb;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+        
+        #instructions {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            text-align: center;
+            z-index: 50;
+        }
+        
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            animation: firework 1s ease-out forwards;
+        }
+        
+        @keyframes firework {
+            0% {
+                transform: translate(0, 0);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--x), var(--y));
+                opacity: 0;
+            }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            animation: confetti-fall 3s linear forwards;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(600px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        #aiVoice {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            max-width: 80%;
+            text-align: center;
+            display: none;
+            z-index: 50;
+        }
+        
+        #aiVoice::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: rgba(255, 255, 255, 0.9) transparent transparent;
+        }
+    </style>
+</head>
+<body>
+    <h1>Gym of Growth: Move On Game</h1>
+    <div id="gameContainer">
+        <div id="instructions">Use ← → arrow keys to move. Catch the falling emojis! Avoid the ex!</div>
+        <div id="gameArea">
+            <div id="player"></div>
+            <div id="aiVoice"></div>
+        </div>
+        <div id="ui">
+            <div class="uiElement">
+                <div class="uiLabel">Level</div>
+                <div class="uiValue" id="level">1</div>
+            </div>
+            <div class="uiElement">
+                <div class="uiLabel">Lives</div>
+                <div class="uiValue" id="lives">3</div>
+            </div>
+            <div class="uiElement">
+                <div class="uiLabel">Score</div>
+                <div class="uiValue" id="score">0</div>
+            </div>
+            <div class="uiElement">
+                <div class="uiLabel">Move On Progress</div>
+                <div class="uiValue" id="progress">0%</div>
+            </div>
+        </div>
+        <div id="gameOver">
+            <div class="gameMessage">GAME OVER!</div>
+            <div class="gameSubMessage">Hindi ka makakamove on sa ex mo! 0 life na!</div>
+            <button id="restartButton">Try Again</button>
+        </div>
+        <div id="levelComplete">
+            <div class="gameMessage">LEVEL COMPLETE!</div>
+            <div class="gameSubMessage">Good job! Keep moving on!</div>
+            <button id="nextLevelButton">Next Level</button>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let level = 1;
+        let lives = 3;
+        let score = 0;
+        let progress = 0;
+        let gameActive = true;
+        let playerPosition = 360;
+        let fallingEmojis = [];
+        let bullets = [];
+        let gameSpeed = 1;
+        let spawnRate = 2000; // milliseconds
+        let lastSpawnTime = 0;
+        let levelTarget = 10; // emojis to catch to complete level
+        
+        // Emojis for the game
+        const goodEmojis = ['😊', '😍', '🥰', '😎', '🤗', '🤩', '😇', '🥳', '🤠', '🥲'];
+        const badEmojis = ['😭', '😢', '😠', '😡', '🤬', '😿', '😭', '😢'];
+        const brokenEmojis = ['💔', '💔', '💔', '💔', '💔']; // Broken heart emojis (exes)
+        const thirdPartyEmojis = ['💑', '❤️', '💖', '💕', '💗', '💓', '💞', '💝', '💘', '💟'];
+        
+        // Sound effects (using Web Audio API to generate simple sounds)
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(frequency, duration, type = 'sine') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = type;
+            oscillator.frequency.value = frequency;
+            gainNode.gain.value = 0.2;
+            
+            oscillator.start();
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        function playGoodSound() {
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(659.25, 0.2), 100); // E5
+            setTimeout(() => playSound(783.99, 0.3), 200); // G5
+        }
+        
+        function playBadSound() {
+            playSound(220, 0.5, 'sawtooth'); // A3
+        }
+        
+        function playBrokenSound() {
+            playSound(150, 0.3, 'square'); // Low, harsh sound
+            setTimeout(() => playSound(100, 0.5, 'square'), 200); // Even lower
+        }
+        
+        function playThirdPartySound() {
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(659.25, 0.2), 100); // E5
+            setTimeout(() => playSound(783.99, 0.2), 200); // G5
+            setTimeout(() => playSound(1046.50, 0.5), 300); // C6
+        }
+        
+        function playLevelCompleteSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((note, index) => {
+                setTimeout(() => playSound(note, 0.3), index * 150);
+            });
+            
+            // Add celebration sounds
+            setTimeout(() => {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        playSound(800 + Math.random() * 400, 0.1, 'sine');
+                    }, i * 50);
+                }
+            }, 600);
+        }
+        
+        function playGameOverSound() {
+            const notes = [392, 349.23, 329.63, 293.66, 261.63]; // G4, F4, E4, D4, C4
+            notes.forEach((note, index) => {
+                setTimeout(() => playSound(note, 0.5), index * 200);
+            });
+        }
+        
+        // AI voice messages
+        const aiMessages = {
+            start: "Welcome to Gym of Growth! Let's help you move on from your ex!",
+            goodEmoji: "Great catch! You're getting stronger!",
+            badEmoji: "Oh no! Don't let your ex bring you down!",
+            brokenEmoji: "Broken emoji! That's your ex! Watch out for the bullet!",
+            thirdParty: "Third party! Extra life! Iwan na yang ex!",
+            levelUp: "Level up! You're moving on!",
+            gameOver: "Game over! Don't worry, try again!"
+        };
+        
+        function showAIVoice(message) {
+            const aiVoice = document.getElementById('aiVoice');
+            aiVoice.textContent = message;
+            aiVoice.style.display = 'block';
+            
+            setTimeout(() => {
+                aiVoice.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Player movement
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            
+            const player = document.getElementById('player');
+            const step = 20;
+            
+            if (e.key === 'ArrowLeft' && playerPosition > 0) {
+                playerPosition -= step;
+                player.style.left = playerPosition + 'px';
+            } else if (e.key === 'ArrowRight' && playerPosition < 720) {
+                playerPosition += step;
+                player.style.left = playerPosition + 'px';
+            }
+        });
+        
+        // Create falling emoji
+        function createFallingEmoji() {
+            if (!gameActive) return;
+            
+            const gameArea = document.getElementById('gameArea');
+            const emoji = document.createElement('div');
+            emoji.className = 'fallingEmoji';
+            
+            // Randomly choose emoji type based on level
+            let emojiType;
+            const rand = Math.random();
+            
+            if (level > 3 && rand < 0.05) { // 5% chance for broken emoji after level 3
+                emojiType = 'broken';
+                emoji.textContent = brokenEmojis[Math.floor(Math.random() * brokenEmojis.length)];
+            } else if (level > 5 && rand < 0.1) { // 10% chance for third party emoji after level 5
+                emojiType = 'thirdParty';
+                emoji.textContent = thirdPartyEmojis[Math.floor(Math.random() * thirdPartyEmojis.length)];
+                emoji.classList.add('neon-glow');
+            } else if (rand < 0.2 + (level * 0.01)) { // Bad emoji chance increases with level
+                emojiType = 'bad';
+                emoji.textContent = badEmojis[Math.floor(Math.random() * badEmojis.length)];
+            } else {
+                emojiType = 'good';
+                emoji.textContent = goodEmojis[Math.floor(Math.random() * goodEmojis.length)];
+            }
+            
+            // Set random position
+            const leftPosition = Math.floor(Math.random() * 750);
+            emoji.style.left = leftPosition + 'px';
+            
+            // Set fall duration based on level (gets faster)
+            const fallDuration = Math.max(1, 5 - (level * 0.05));
+            emoji.style.animationDuration = fallDuration + 's';
+            
+            // Store emoji type
+            emoji.dataset.type = emojiType;
+            
+            gameArea.appendChild(emoji);
+            fallingEmojis.push(emoji);
+            
+            // Remove emoji after animation completes
+            setTimeout(() => {
+                if (emoji.parentNode) {
+                    emoji.parentNode.removeChild(emoji);
+                    const index = fallingEmojis.indexOf(emoji);
+                    if (index > -1) {
+                        fallingEmojis.splice(index, 1);
+                    }
+                    
+                    // If emoji reached bottom without being caught
+                    if (emoji.dataset.type === 'good') {
+                        lives--;
+                        updateUI();
+                        playBadSound();
+                        showAIVoice("You missed a good emoji! Don't let your past control you!");
+                        
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    }
+                }
+            }, fallDuration * 1000);
+        }
+        
+        // Create bullet from broken emoji
+        function createBullet(x, y) {
+            const gameArea = document.getElementById('gameArea');
+            const bullet = document.createElement('div');
+            bullet.className = 'bullet';
+            bullet.style.left = x + 'px';
+            bullet.style.top = y + 'px';
+            
+            gameArea.appendChild(bullet);
+            bullets.push(bullet);
+            
+            // Animate bullet moving towards player
+            const player = document.getElementById('player');
+            const playerRect = player.getBoundingClientRect();
+            const gameAreaRect = gameArea.getBoundingClientRect();
+            
+            const targetX = playerRect.left - gameAreaRect.left + 40; // Center of player
+            const targetY = playerRect.top - gameAreaRect.top + 40; // Center of player
+            
+            const dx = targetX - x;
+            const dy = targetY - y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            const duration = 500; // ms
+            const speedX = dx / distance * (distance / duration) * 16; // pixels per frame (60fps)
+            const speedY = dy / distance * (distance / duration) * 16;
+            
+            let currentX = x;
+            let currentY = y;
+            
+            const moveBullet = setInterval(() => {
+                currentX += speedX;
+                currentY += speedY;
+                
+                bullet.style.left = currentX + 'px';
+                bullet.style.top = currentY + 'px';
+                
+                // Check if bullet reached player
+                const bulletRect = bullet.getBoundingClientRect();
+                if (
+                    playerRect.left < bulletRect.right &&
+                    playerRect.right > bulletRect.left &&
+                    playerRect.top < bulletRect.bottom &&
+                    playerRect.bottom > bulletRect.top
+                ) {
+                    clearInterval(moveBullet);
+                    if (bullet.parentNode) {
+                        bullet.parentNode.removeChild(bullet);
+                    }
+                    const index = bullets.indexOf(bullet);
+                    if (index > -1) {
+                        bullets.splice(index, 1);
+                    }
+                    
+                    // Bullet hit player
+                    lives--;
+                    updateUI();
+                    playBadSound();
+                    showAIVoice("Ouch! Your ex's bullet hit you! Be careful!");
+                    
+                    if (lives <= 0) {
+                        gameOver();
+                    }
+                }
+                
+                // Remove bullet if it goes out of bounds
+                if (currentX < 0 || currentX > 800 || currentY < 0 || currentY > 500) {
+                    clearInterval(moveBullet);
+                    if (bullet.parentNode) {
+                        bullet.parentNode.removeChild(bullet);
+                    }
+                    const index = bullets.indexOf(bullet);
+                    if (index > -1) {
+                        bullets.splice(index, 1);
+                    }
+                }
+            }, 16); // ~60fps
+        }
+        
+        // Check for collision between player and emojis
+        function checkCollisions() {
+            if (!gameActive) return;
+            
+            const player = document.getElementById('player');
+            const playerRect = player.getBoundingClientRect();
+            
+            fallingEmojis.forEach((emoji, index) => {
+                const emojiRect = emoji.getBoundingClientRect();
+                
+                // Check if emoji collides with player
+                if (
+                    playerRect.left < emojiRect.right &&
+                    playerRect.right > emojiRect.left &&
+                    playerRect.top < emojiRect.bottom &&
+                    playerRect.bottom > emojiRect.top
+                ) {
+                    // Remove emoji from DOM and array
+                    emoji.parentNode.removeChild(emoji);
+                    fallingEmojis.splice(index, 1);
+                    
+                    // Handle different emoji types
+                    const emojiType = emoji.dataset.type;
+                    
+                    if (emojiType === 'good') {
+                        score += 10;
+                        progress = Math.min(100, progress + 5);
+                        playGoodSound();
+                        showAIVoice(aiMessages.goodEmoji);
+                        createFireworks(emojiRect.left, emojiRect.top);
+                    } else if (emojiType === 'bad') {
+                        lives--;
+                        playBadSound();
+                        showAIVoice(aiMessages.badEmoji);
+                        
+                        if (lives <= 0) {
+                            gameOver();
+                        }
+                    } else if (emojiType === 'broken') {
+                        // Create a bullet that will shoot the player
+                        const gameArea = document.getElementById('gameArea');
+                        const gameAreaRect = gameArea.getBoundingClientRect();
+                        const bulletX = emojiRect.left - gameAreaRect.left + 25; // Center of emoji
+                        const bulletY = emojiRect.top - gameAreaRect.top + 25; // Center of emoji
+                        
+                        createBullet(bulletX, bulletY);
+                        playBrokenSound();
+                        showAIVoice(aiMessages.brokenEmoji);
+                    } else if (emojiType === 'thirdParty') {
+                        lives++;
+                        score += 50;
+                        progress = Math.min(100, progress + 15);
+                        playThirdPartySound();
+                        showAIVoice(aiMessages.thirdParty);
+                        createFireworks(emojiRect.left, emojiRect.top);
+                        createConfetti();
+                    }
+                    
+                    updateUI();
+                    
+                    // Check if level is complete
+                    if (score >= level * levelTarget) {
+                        levelComplete();
+                    }
+                }
+            });
+        }
+        
+        // Create fireworks effect
+        function createFireworks(x, y) {
+            const gameArea = document.getElementById('gameArea');
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+            
+            for (let i = 0; i < 30; i++) {
+                const firework = document.createElement('div');
+                firework.className = 'firework';
+                firework.style.left = x + 'px';
+                firework.style.top = y + 'px';
+                firework.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                // Random direction
+                const angle = Math.random() * Math.PI * 2;
+                const distance = 50 + Math.random() * 100;
+                firework.style.setProperty('--x', Math.cos(angle) * distance + 'px');
+                firework.style.setProperty('--y', Math.sin(angle) * distance + 'px');
+                
+                gameArea.appendChild(firework);
+                
+                // Remove firework after animation
+                setTimeout(() => {
+                    if (firework.parentNode) {
+                        firework.parentNode.removeChild(firework);
+                    }
+                }, 1000);
+            }
+        }
+        
+        // Create confetti effect
+        function createConfetti() {
+            const gameArea = document.getElementById('gameArea');
+            const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff', '#00ffff'];
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * 800 + 'px';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animationDelay = Math.random() * 3 + 's';
+                
+                gameArea.appendChild(confetti);
+                
+                // Remove confetti after animation
+                setTimeout(() => {
+                    if (confetti.parentNode) {
+                        confetti.parentNode.removeChild(confetti);
+                    }
+                }, 3000);
+            }
+        }
+        
+        // Create celebration effects for level up
+        function createCelebration() {
+            // Create multiple fireworks bursts
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const x = Math.random() * 800;
+                    const y = Math.random() * 300;
+                    createFireworks(x, y);
+                }, i * 200);
+            }
+            
+            // Create confetti
+            createConfetti();
+            
+            // Play celebration sound
+            playLevelCompleteSound();
+        }
+        
+        // Update UI elements
+        function updateUI() {
+            document.getElementById('level').textContent = level;
+            document.getElementById('lives').textContent = lives;
+            document.getElementById('score').textContent = score;
+            document.getElementById('progress').textContent = progress + '%';
+        }
+        
+        // Game over
+        function gameOver() {
+            gameActive = false;
+            document.getElementById('gameOver').style.display = 'flex';
+            playGameOverSound();
+            showAIVoice(aiMessages.gameOver);
+        }
+        
+        // Level complete
+        function levelComplete() {
+            gameActive = false;
+            document.getElementById('levelComplete').style.display = 'flex';
+            showAIVoice(aiMessages.levelUp);
+            createCelebration();
+        }
+        
+        // Restart game
+        document.getElementById('restartButton').addEventListener('click', () => {
+            level = 1;
+            lives = 3;
+            score = 0;
+            progress = 0;
+            gameActive = true;
+            gameSpeed = 1;
+            spawnRate = 2000;
+            
+            // Clear all falling emojis and bullets
+            [...fallingEmojis, ...bullets].forEach(item => {
+                if (item.parentNode) {
+                    item.parentNode.removeChild(item);
+                }
+            });
+            fallingEmojis = [];
+            bullets = [];
+            
+            updateUI();
+            document.getElementById('gameOver').style.display = 'none';
+            showAIVoice("Let's try again! You can move on from your ex!");
+        });
+        
+        // Next level
+        document.getElementById('nextLevelButton').addEventListener('click', () => {
+            level++;
+            gameSpeed += 0.2;
+            spawnRate = Math.max(500, spawnRate - 100);
+            gameActive = true;
+            
+            // Clear all falling emojis and bullets
+            [...fallingEmojis, ...bullets].forEach(item => {
+                if (item.parentNode) {
+                    item.parentNode.removeChild(item);
+                }
+            });
+            fallingEmojis = [];
+            bullets = [];
+            
+            updateUI();
+            document.getElementById('levelComplete').style.display = 'none';
+            showAIVoice(`Level ${level}! Keep moving forward!`);
+        });
+        
+        // Game loop
+        function gameLoop(timestamp) {
+            if (gameActive) {
+                // Spawn new emojis
+                if (timestamp - lastSpawnTime > spawnRate) {
+                    createFallingEmoji();
+                    lastSpawnTime = timestamp;
+                }
+                
+                // Check for collisions
+                checkCollisions();
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize game
+        updateUI();
+        showAIVoice(aiMessages.start);
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
